@@ -123,6 +123,29 @@ dialog::backdrop{background:#0a2c2680;backdrop-filter:blur(3px)}
  .add-actions button{font-size:14px;padding:9px 3px}
 }
 @media(max-width:375px){.hero-art{display:none}.lock{font-size:0;gap:0}.heading{gap:2px}}
+.payout-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e3f1e9;border-radius:16px;padding:14px 16px;margin:-5px 0 16px}
+.payout-bar small,.pay-row small,#reviewPaid small{display:block;font-size:13px;margin-top:2px}
+.payout-bar button{color:var(--green);border-color:#bfdcd0;flex-shrink:0}
+.payout-bar svg{margin-right:4px}
+#refundForm{display:flex;flex-direction:column;max-height:92dvh}
+#refundEdit>label{display:block;margin:18px 0 6px;font-size:14px;font-weight:650}
+#yesterday{flex-shrink:0;color:var(--green);background:var(--soft);padding:10px 16px}
+.pay-label{margin-top:16px;padding:10px 0;font-size:14px}
+.pay-row,.pay-row label,.pay-label label{display:flex;align-items:center;gap:8px}
+.pay-row{border-top:1px solid var(--line);justify-content:space-between;padding:12px 0}
+.pay-row label{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:650}
+.pay-row small{font-weight:400}
+.pay-row input[type=number]{width:39%;text-align:right;font-weight:650}
+.pay-row input[type=number]:disabled{background:#f5f7f6}
+.pay-row input[type=checkbox],.pay-label input{flex-shrink:0}
+.refund-total{margin:0 0 14px}
+.refund-total strong{font-size:22px;color:var(--green)}
+#reviewPaid h3{margin-bottom:12px}
+#reviewPaid .row div{overflow-wrap:anywhere}
+#reviewPaid .row strong{white-space:nowrap}
+.refund-tag{display:block;font-size:12px;font-weight:600;color:var(--green)}
+.refund-log summary{color:var(--green)}
+.refund-note{color:#cef7df;font-size:14px;margin:0 18px 14px;text-align:right}
 </style><main><header><strong class="brand"><span class="logo"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 11h18q-1 8-9 8t-9-8M8 21h8M8 7Q6 5 8 3M13 7q-2-2 0-4M17 11l4-7"/></svg></span>점심 장부</strong><nav aria-label="화면 선택"><button id="team">팀원 조회</button><button id="admin">관리자</button></nav></header><div id="app"></div><p role="status" id="status"></p><footer>운영 장부 · 팀의 입금 및 식사 기록은 Firebase에 저장됩니다.</footer></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script><script>const firebaseApp = firebase.initializeApp({
       apiKey: "AIzaSyAW40r7bKqVyysdIH1zm6hYYvdGNFrT0r8",
@@ -136,7 +159,7 @@ dialog::backdrop{background:#0a2c2680;backdrop-filter:blur(3px)}
     const db = firebase.database();
     
 const names=[],app=document.querySelector('#app');
-const today=new Date().toLocaleDateString('sv-SE'), month=today.slice(0,7), won=n=>n.toLocaleString('ko-KR')+'원';
+const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}), month=today.slice(0,7), won=n=>n.toLocaleString('ko-KR')+'원';
 let period=month;
 const DEFAULT_MEMBERS = ["신봉일", "이시정", "전영옥", "안태욱"];
 const roster=[];
@@ -161,12 +184,19 @@ function importBook(raw){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const options=original=>names.map((n,i)=>roster[i].active||original===i?
  '<option value="'+i+'">'+esc(n)+(roster[i].active?'':' (보관)')+'</option>':'').join('');
-const impact=(r,i)=>r.kind==='입금'?(r.person===i?r.value:0):-((r.meal[i]||0)+(r.coffee[i]||0));
-const amountFor=(i,test)=>records.filter(test).reduce((a,r)=>a+impact(r,i),0);
-const adjustments=i=>Object.entries(state.adjustments||{}).reduce((v,[k,a])=>v+(k<=period?(a[i]||0):0),0);
+// Refunds are kept separate from meal entries and never count as food spending.
+const refunds=()=>state.refunds||[];
+function impact(r,i){
+ if(r.kind==='정산')return r.person===i&&!r.voided?-r.value:0;
+ if(r.kind==='입금')return r.person===i?r.value:0;
+ return -((r.meal[i]||0)+(r.coffee[i]||0))
+}
+const amountFor=(i,test)=>records.concat(refunds()).filter(test).reduce((a,r)=>a+impact(r,i),0);
+const adjustments=(i,through=period)=>Object.entries(state.adjustments||{}).reduce((v,[k,a])=>v+(k<=through?(a[i]||0):0),0);
 const balance=i=>adjustments(i)+amountFor(i,r=>r.date.slice(0,7)<=period);
 const opening=i=>adjustments(i)+amountFor(i,r=>r.date.slice(0,7)<period);
 const monthly=(i,kind)=>amountFor(i,r=>r.date.startsWith(period)&&r.kind===kind);
+const returned=i=>-monthly(i,'정산');
 const sum=fn=>names.reduce((a,n,i)=>a+fn(i),0);
 let noticeTimer;
 function notice(s){
@@ -206,6 +236,135 @@ function icon(id,size=21){
 }
 const bowl='<svg aria-hidden="true" viewBox="0 0 160 130" class="hero-art"><g fill="none" stroke="#b5f0ce" stroke-linecap="round" stroke-width="4"><path d="M48 47q-10-9 0-18 M66 39q-12-9 0-20 M104 65l31-49 M114 65l35-40"/></g><path fill="#fff4d9" d="M29 69q-1-14 15-13 5-14 21-9 11-14 24 0 18-3 19 11 18 1 17 11Z"/><path fill="#fac168" d="M64 66a16 16 0 0 1 32 0"/><path fill="#87d9b4" d="M57 105h43v10H57z"/><path fill="#d6f6e5" d="M19 66h118q-6 46-59 46T19 66"/><path stroke="#68caa1" fill="none" stroke-width="5" d="M21 78h113"/><path fill="#fbce72" d="M16 31l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM137 92l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>';
 const $=id=>document.getElementById(id);
+function settlementPanel(){
+ const paid=refunds().filter(r=>!r.voided&&r.date.startsWith(period));
+ const latest=refunds().filter(r=>!r.voided&&r.date.slice(0,7)<period).map(r=>r.date).sort().at(-1);
+ const count=new Set(paid.map(r=>r.person)).size;
+ const summary=paid.length?count+'명 · '+won(paid.reduce((v,r)=>v+r.value,0))+' 반환':
+  latest?'최근 반환일 '+latest.replaceAll('-','. '):'송금한 잔액을 기록하세요';
+ return `<div class="payout-bar"><div><b>잔액 정산</b><small>${esc(summary)}</small></div>
+  <button id="refundBtn">${icon('swap',17)} 반환 기록</button></div>`
+}
+function refundDetail(r,i){
+ const person=esc(names[r.person])+(roster[r.person].active?'':' (보관)');
+ return `<details class="refund-log"><summary>${esc(r.date.slice(5))}　${person} · ${r.voided?'기록 취소':'잔액 반환'}　<strong class="money">${r.voided?'':'−'}${won(r.value)}</strong></summary>
+  <p>정산 당시 잔액 ${won(r.before)} → 반환 후 ${won(r.before-r.value)}</p>
+  ${r.voided?'<small>취소된 기록은 잔액에 반영되지 않습니다.</small>':'<button data-void="'+i+'">반환 기록 취소</button>'}</details>`
+}
+async function cancelRefund(i){
+ if(pending)return;
+ const next=refunds().slice(),r=next[i];
+ if(!r||r.voided)return;
+ editingRevision=revision;
+ if(!confirm(r.date+' '+names[r.person]+' · '+won(r.value)+' 반환 기록을 취소할까요? 장부 잔액만 복원되며 실제 송금은 취소되지 않습니다.'))return;
+ next[i]={...r,voided:true};
+ await commit({refunds:next})
+}
+function openRefund(){
+ if(pending)return;
+ editingRevision=revision;notice('');
+ const modal=document.createElement('dialog');
+ modal.setAttribute('aria-labelledby','refundTitle');
+ $('editor').replaceChildren(modal);
+ const end=new Date(period+'-01T00:00:00Z');
+ end.setUTCMonth(end.getUTCMonth()+1,0);
+ const dayBefore=new Date(today+'T00:00:00Z');
+ dayBefore.setUTCDate(dayBefore.getUTCDate()-1);
+ modal.innerHTML=`<form id="refundForm">
+  <div class="dialog-head"><h2 id="refundTitle">잔액 정산</h2><button type="button" class="plain" id="exitRefund" aria-label="닫기">${icon('close')}</button></div>
+  <div class="dialog-body">
+   <p class="muted">이미 송금한 금액만 기록합니다. 실제 이체는 일어나지 않습니다.</p>
+   <div id="refundEdit">
+    <label for="paidOn">송금일</label>
+    <div class="group"><input id="paidOn" type="date" required max="${today}" value="${period<month?end.toISOString().slice(0,10):today}"><button type="button" id="yesterday">어제</button></div>
+    <div class="bar pay-label"><label><input id="selectPaid" type="checkbox"> 전체 선택</label><small>반환액 (원)</small></div>
+    <div id="payees"></div>
+   </div>
+   <div id="reviewPaid" hidden></div>
+  </div>
+  <div class="dialog-foot">
+   <div id="paidError" class="error" role="alert"></div>
+   <div class="bar refund-total" aria-live="polite"><span id="paidCount"></span><strong id="paidTotal"></strong></div>
+   <div class="controls"><button type="button" id="refundBack">취소</button><button type="submit" id="submitPaid" class="primary">정산 내역 확인</button></div>
+  </div></form>`;
+ const date=$('paidOn'),all=$('selectPaid'),submit=$('submitPaid'),back=$('refundBack');
+ const close=()=>{if(!pending){modal.close();render();$('refundBtn').focus()}};
+ modal.oncancel=e=>{e.preventDefault();close()};
+ $('exitRefund').onclick=close;
+ let rows=[],review=null;
+ const label=i=>esc(names[i])+(roster[i].active?'':' (보관)');
+ function selected(){return rows.filter(r=>r.box.checked)}
+ function update(){
+  const chosen=selected();
+  for(const r of rows)r.input.disabled=!r.box.checked;
+  all.checked=rows.length>0&&chosen.length===rows.length;
+  all.indeterminate=chosen.length>0&&!all.checked;
+  $('paidCount').textContent=chosen.length+'명 반환 합계';
+  $('paidTotal').textContent=won(chosen.reduce((v,r)=>v+Number(r.input.value),0));
+  submit.disabled=!chosen.length;
+  $('paidError').textContent=''
+ }
+ function populate(){
+  const d=date.value;
+  rows=[];
+  const html=[];
+  if(d&&date.validity.valid)roster.forEach((_,i)=>{
+   const before=adjustments(i,d.slice(0,7))+amountFor(i,r=>r.date<=d);
+   const later=refunds().some(r=>r.person===i&&!r.voided&&r.date>d);
+   const paid=refunds().some(r=>r.person===i&&!r.voided&&r.date<=d);
+   if(!before&&!paid)return;
+   const eligible=before>0&&!later;
+   const status=later?'이후 반환 기록 있음':before<0?'잔액 부족':before===0?'정산 완료':'잔액 '+won(before);
+   if(eligible)rows.push({person:i,before});
+   html.push(`<div class="pay-row">
+    <label><input type="checkbox" id="pay-${i}" ${eligible?'':'disabled'}><span>${label(i)}<small>${esc(status)}</small></span></label>
+    ${eligible?`<input aria-label="${label(i)} 반환액" id="value-${i}" required type="number" inputmode="numeric" min="1" max="${before}" step="1" value="${before}">`:'<small>'+won(before)+'</small>'}
+    </div>`)
+  });
+  $('payees').innerHTML=html.join('')||'<p class="empty">송금일 기준으로 반환할 잔액이 없습니다.</p>';
+  for(const row of rows){
+   row.box=$('pay-'+row.person);
+   row.input=$('value-'+row.person)
+  }
+  all.disabled=!rows.length;
+  update()
+ }
+ date.onchange=populate;
+ $('yesterday').onclick=()=>{date.value=dayBefore.toISOString().slice(0,10);populate()};
+ all.onchange=()=>{for(const row of rows)row.box.checked=all.checked;update()};
+ $('payees').oninput=update;
+ back.onclick=()=>{
+  if(!review)return close();
+  review=null;
+  $('refundEdit').hidden=false;$('reviewPaid').hidden=true;
+  $('refundTitle').textContent='잔액 정산';
+  back.textContent='취소';submit.textContent='정산 내역 확인';update()
+ };
+ $('refundForm').onsubmit=async e=>{
+  e.preventDefault();
+  if(pending||!selected().length)return;
+  if(!review){
+   review=selected().map(({person,before,input})=>({kind:'정산',person,before,value:Number(input.value),date:date.value}));
+   $('refundEdit').hidden=true;$('reviewPaid').hidden=false;
+   $('refundTitle').textContent='반환 내역 확인';
+   $('reviewPaid').innerHTML='<h3>송금일 · '+esc(date.value)+'</h3>'+review.map(r=>
+    `<div class="row"><div><b>${label(r.person)}</b><small>잔액 ${won(r.before)} → ${won(r.before-r.value)}</small></div><strong>${won(r.value)}</strong></div>`).join('')+
+    '<div class="hint">송금 내역과 일치하는지 확인하세요. 남은 잔액만 다음 달로 이월됩니다.</div>';
+   back.textContent='이전';submit.textContent='장부에 기록';
+   modal.querySelector('.dialog-body').scrollTop=0;
+   return
+  }
+  submit.disabled=back.disabled=true;
+  if(await commit({refunds:[...refunds(),...review]})){
+   period=review[0].date.slice(0,7);render();
+   notice(review.length+'명의 잔액 반환을 기록했습니다.')
+  }else{
+   $('paidError').textContent=$('status').textContent||'닫은 후 다시 시도해 주세요.';
+   submit.disabled=back.disabled=false
+  }
+ };
+ populate();modal.showModal()
+}
 function render(){
  admin.className='active';
  if(!unlocked){login();return}
@@ -214,9 +373,14 @@ function render(){
  const total=fn=>current.reduce((v,i)=>v+fn(i),0);
  const stats=[['전월 이월',opening],['이달 입금',i=>monthly(i,'입금')],['이달 사용',i=>-monthly(i,'식사')]];
  const tools=[['meal','식사 기록'],['deposit','입금 기록'],['roster','팀원 관리','people'],['check','월말 검산']];
- const rows=list=>list.map(i=>'<tr><th scope="row">'+esc(names[i])+'</th>'+[...stats.map(([,fn])=>fn(i)),balance(i)].map(v=>'<td>'+won(v)+'</td>').join('')+'</tr>').join('');
- const table=list=>'<div class="scroll"><table><thead><tr><th>팀원</th><th>이월</th><th>입금</th><th>사용</th><th>잔액</th></tr></thead><tbody>'+rows(list)+'</tbody></table></div>';
- const transactions=records.map((r,i)=>({r,i})).reverse().filter(({r})=>r.date.startsWith(period)).sort((a,b)=>b.r.date.localeCompare(a.r.date)).map(({r,i})=>{
+ const rows=(list,hasRefund)=>list.map(i=>'<tr><th scope="row">'+esc(names[i])+
+  (returned(i)?'<span class="refund-tag">'+(balance(i)===0?'정산 완료':'반환 기록')+'</span>':'')+'</th>'+[...stats.map(([,fn])=>fn(i)),...(hasRefund?[returned(i)]:[]),balance(i)].map(v=>'<td>'+won(v)+'</td>').join('')+'</tr>').join('');
+ const table=list=>{
+  const hasRefund=list.some(returned);
+  return '<div class="scroll"><table><thead><tr><th>팀원</th><th>이월</th><th>입금</th><th>사용</th>'+(hasRefund?'<th>반환</th>':'')+'<th>잔액</th></tr></thead><tbody>'+rows(list,hasRefund)+'</tbody></table></div>'
+ };
+ const transactions=records.map((r,i)=>({r,i})).concat(refunds().map((r,i)=>({r,i}))).reverse().filter(({r})=>r.date.startsWith(period)).sort((a,b)=>b.r.date.localeCompare(a.r.date)).map(({r,i})=>{
+  if(r.kind==='정산')return refundDetail(r,i);
   const dep=r.kind==='입금', value=sum(j=>impact(r,j));
   const title=dep?esc(names[r.person])+(roster[r.person].active?'':' (보관)')+' 입금':esc(r.menu)+' · '+esc(r.mode);
   const detail=dep?esc(names[r.person])+' 선입금 반영':names.map((n,j)=>impact(r,j)?esc(n)+(roster[j].active?'':' (보관)')+' · 식사 '+won(r.meal[j]||0)+' + 커피 '+won(r.coffee[j]||0):'').filter(Boolean).join('<br>');
@@ -226,8 +390,10 @@ function render(){
   <div class="heading"><div class="group"><h1>팀 정산 관리</h1><button class="lock" id="lockBtn" aria-label="관리자 잠금">${icon('lock',16)}잠금</button></div>
    <div class="monthpick"><button aria-label="이전 달" id="prev">${icon('left',18)}</button><input type="month" aria-label="조회 월" id="periodInput" value="${period}"><button aria-label="다음 달" id="next">${icon('right',18)}</button></div></div>
   <section class="hero">${bowl}<div class="hero-top"><p>활동 팀원 잔액 <em>${current.length}명</em></p><b>${won(total(balance))}</b></div>
-   <div class="stats">${stats.map(([label,fn])=>'<div><small>'+label+'</small><strong>'+won(total(fn))+'</strong></div>').join('')}</div></section>
+   <div class="stats">${stats.map(([label,fn])=>'<div><small>'+label+'</small><strong>'+won(total(fn))+'</strong></div>').join('')}</div>
+   ${total(returned)?'<p class="refund-note">이달 활동 팀원 반환액　−'+won(total(returned))+'</p>':''}</section>
   <div class="tools">${tools.map(([id,title,path])=>'<button id="'+id+'Btn" class="'+(id==='meal'?'primary':'')+'">'+icon(path||id)+title+'</button>').join('')}</div>
+  ${settlementPanel()}
   <div id="editor"></div>
   <section class="card"><div class="bar"><h2>팀원별 월간 정산</h2><small>${period.replace('-','년 ')}월</small></div>
    ${current.length?table(current):'<p class="muted">팀원 관리에서 새 팀원을 추가하세요.</p>'}
@@ -240,6 +406,8 @@ function render(){
  }
  $('prev').onclick=()=>moveMonth(-1);
  $('next').onclick=()=>moveMonth(1);
+ $('refundBtn').onclick=openRefund;
+ app.querySelectorAll('[data-void]').forEach(b=>b.onclick=()=>cancelRefund(Number(b.dataset.void)));
  $('rosterBtn').onclick=openRoster;
  $('checkBtn').onclick=openCheck;
  $('lockBtn').onclick=lockLedger;
@@ -294,7 +462,7 @@ function openRoster(){
   const rows=original.map((p,i)=>p.active===archived?'':`
    <div class="roster-row">
     <div class="person-info"><span class="avatar" aria-hidden="true">${esc(Array.from(p.name)[0])}</span>
-     <div><strong>${esc(p.name)}</strong><small>잔액 ${won(balances[i])}</small></div></div>
+     <div><strong>${esc(p.name)}</strong><small>${returned(i)&&balances[i]===0?'정산 완료 · ':''}잔액 ${won(balances[i])}</small></div></div>
     <button type="button" data-rename="${i}" aria-label="${esc(p.name)} 이름 수정">수정</button>
     <button type="button" class="plain ${archived?'':'danger'}" data-toggle="${i}" aria-label="${esc(p.name)} ${archived?'복구':'삭제'}">${archived?'복구':'삭제'}</button>
    </div>`).join('');
@@ -406,7 +574,7 @@ ref.on('value',snap=>{
  if(pending)return;
  if(editingRevision!==revision){
   // Do not let controls from an older roster write to the new one.
-  if($('rosterError'))$('rosterError').textContent='다른 변경이 반영되었습니다. 닫은 뒤 다시 열어 주세요.';
+  if($('rosterError')||$('paidError'))($('rosterError')||$('paidError')).textContent='다른 변경이 반영되었습니다. 닫은 뒤 다시 열어 주세요.';
   else{render();notice('장부가 변경되어 편집을 중단했습니다. 다시 확인해 주세요.')}
  }
 },()=>{app.textContent='장부를 불러올 수 없습니다. 연결과 읽기 권한을 확인하세요.'});
