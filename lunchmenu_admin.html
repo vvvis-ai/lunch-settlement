@@ -1,9 +1,129 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>팀 점심 장부 · 관리자</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#183a32;font:16px/1.5 system-ui,sans-serif}main{max-width:830px;margin:auto;padding:26px 18px 60px}header,.bar,.row,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding-bottom:20px;border-bottom:1px solid #d8dfd6}header strong{font-size:24px;letter-spacing:-1.5px}nav{background:#e5e9df;padding:4px;border-radius:12px;display:flex}button,select,input{font:inherit;color:inherit;border:1px solid #cbd6cb;border-radius:9px;background:white;padding:9px 12px}button{cursor:pointer;font-weight:650}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #df9c28}nav button{border:0;background:transparent;font-size:14px}button.active,.primary{background:#165c49;color:white}h1{letter-spacing:-1px;font-size:26px}h2{font-size:18px;margin:0}p{margin:5px 0}.hero{background:#164e41;color:white;border-radius:20px;padding:25px 28px;margin:16px 0}.hero b{font-size:clamp(35px,7vw,52px);letter-spacing:-2px}.hero small{color:#d0ecdd}.badge{background:#ffe3a9;color:#614000;border-radius:8px;padding:3px 8px;font-size:13px}.card{background:white;border:1px solid #dce1d8;border-radius:16px;padding:20px;margin:14px 0}.row{border-top:1px solid #e6e9e2;padding:13px 0}.card h2{margin-bottom:12px}small,.muted{color:#556a60;font-size:14px}.money{font-variant-numeric:tabular-nums;white-space:nowrap}.actions{display:flex;gap:8px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}label.field{display:grid;gap:4px}input{min-width:0;width:100%}input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#165c49}summary{cursor:pointer}details{border-top:1px solid #e1e6de;padding:11px 0}details p{padding:8px;color:#52685c}.person{display:grid;grid-template-columns:minmax(72px,1fr) 1.5fr;align-items:center;gap:10px;padding:7px 0}.person label{white-space:nowrap}button:disabled,input:disabled{opacity:.5}footer{margin-top:22px;color:#607369;font-size:13px}#status{color:#126346;font-weight:bold}dialog{max-width:90vw;border:0;border-radius:15px;padding:24px}dialog::backdrop{background:#14342d70}@media(max-width:480px){.card,.hero{padding:16px}.bar{flex-wrap:wrap}header strong{font-size:21px}}
-.monthpick{display:flex;align-items:center;gap:10px;font-size:14px;color:#426859}.monthpick input{width:auto}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#d8e2d8;border:1px solid #d8e2d8;border-radius:14px;overflow:hidden;margin:14px 0}.stats div{background:white;padding:14px}.stats strong{display:block;font-size:19px}.hero{position:relative;overflow:hidden;background:linear-gradient(110deg,#124637,#23664f)}.hero:after{content:"";position:absolute;right:-42px;bottom:-94px;width:220px;height:220px;border:20px double #ffffff17;border-radius:50%;pointer-events:none}.scroll{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:8px 5px;text-align:right;border-bottom:1px solid #e4e9e3;white-space:nowrap}th:first-child{text-align:left}th{font-size:14px}.actions button,nav button{min-height:44px}.actions{margin:12px 0}.delta{background:#edf4ed;border-radius:9px;padding:12px;margin:12px 0}summary{padding:4px}@media(max-width:500px){.stats div{padding:9px}.stats strong{font-size:15px}}
-</style><main><header><strong>◒ 점심 장부</strong><nav aria-label="화면 선택"><button id="team">팀원 조회</button><button id="admin">관리자</button></nav></header><div id="app"></div><p role="status" id="status"></p><footer>운영 장부 · 팀의 입금 및 식사 기록은 Firebase에 저장됩니다.</footer></main>
+:root{--ink:#193933;--green:#096753;--line:#dce6e1;--soft:#edf7f1;--muted:#59706b;--red:#b33c37}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f3;color:var(--ink);font:16px/1.5 system-ui,"Noto Sans CJK KR",sans-serif;letter-spacing:-.025em;word-break:keep-all}
+main{max-width:850px;margin:auto;padding:0 22px 50px}
+header,.bar,.row,.line,.monthpick,.brand,.tools button,.roster-row,.controls,.dialog-head,.person-info,.lock,.tabbar,.heading,.group{display:flex;align-items:center;gap:10px}
+header,.bar,.row,.line,.dialog-head,.heading{justify-content:space-between}
+header{padding:21px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:21px;letter-spacing:-1px;gap:8px}
+.logo{display:grid;place-items:center;width:36px;height:36px;background:var(--green);color:white;border-radius:12px}
+svg{flex-shrink:0;vertical-align:middle}
+nav{display:flex;border-radius:12px;padding:4px;background:#e4ebe6}
+button,select,input,textarea{font:inherit;letter-spacing:inherit;color:inherit;border:1px solid #cddbd5;border-radius:10px;background:white;padding:10px 13px;min-height:44px}
+button{cursor:pointer;font-size:15px;font-weight:650;line-height:1.35}
+button:hover{background:#f0f7f4;border-color:#80afa1}
+button:disabled,input:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #dc9e31;outline-offset:2px}
+nav button,.plain,.lock{background:transparent;border:0;font-size:14px;min-height:36px}
+nav .active{background:white;color:var(--green);box-shadow:0 1px 5px #19393314;border-radius:9px}
+.primary,.primary:hover{background:var(--green);color:white;border-color:var(--green)}
+.primary:hover{background:#065646}
+h1,h2,h3,p{margin:0}
+h1{font-size:26px;letter-spacing:-1.2px}
+h2{font-size:19px}
+h3{font-size:16px;margin-top:16px}
+.heading{margin:24px 0 16px;flex-wrap:wrap}
+.lock{color:var(--muted);gap:4px;padding:6px}
+.monthpick{gap:0;border:1px solid var(--line);background:white;border-radius:12px}
+.monthpick input,.monthpick button{border:0;min-height:40px;width:auto;background:transparent;padding:6px;font-weight:650}
+.monthpick button{width:38px}
+.monthpick input{max-width:156px;color:var(--ink)}
+.hero{background:linear-gradient(110deg,#075344,#08705b);border-radius:22px;color:white;position:relative;overflow:hidden;box-shadow:0 5px 14px #10483e0d}
+.hero-top{padding:24px 28px 18px;position:relative}
+.hero-top>p{font-size:15px;font-weight:550;color:#e4fff4}
+.hero b{display:block;font-size:clamp(32px,6vw,44px);letter-spacing:-.055em;margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hero em{font-size:15px;display:inline-block;font-style:normal;color:#154c41;background:#b5f0ce;padding:1px 9px;border-radius:15px;margin-left:7px}
+.hero-art{position:absolute;width:148px;right:32px;top:6px;transform:rotate(-7deg)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 0 20px;margin:0 28px;border-top:1px solid #ffffff38;position:relative}
+.stats>div+div{border-left:1px solid #ffffff30;padding-left:22px}
+.stats small{color:#c1e8de;font-size:14px}
+.stats strong{display:block;font-size:20px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 24px}
+.tools button{padding:15px 5px;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:14px}
+.tools button svg{color:var(--green)}
+.tools button.primary svg{color:white}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;overflow-wrap:anywhere}
+.card>h2,.card>.bar{margin-bottom:14px}
+.bar,.actions,.controls{flex-wrap:wrap}
+small,.muted,footer{font-size:14px;color:var(--muted)}
+.money{font-variant-numeric:tabular-nums;white-space:nowrap}
+.actions{display:flex;gap:8px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+label.field{display:grid;gap:6px}
+input,textarea{min-width:0;width:100%}
+input[type=checkbox]{width:18px;min-height:18px;height:18px;vertical-align:middle;accent-color:var(--green)}
+summary{cursor:pointer;padding:5px 0;font-weight:550}
+details{border-top:1px solid var(--line);padding:10px 0}
+details p{padding:6px 0;color:var(--muted)}
+.person[hidden]{display:none}
+.person{display:grid;grid-template-columns:minmax(82px,1fr) 1.5fr;align-items:center;gap:10px;padding:7px 0}
+footer{margin-top:22px;text-align:center;font-size:13px}
+#status:not(:empty){position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:12px;background:#193933;color:white;width:max-content;max-width:92vw;z-index:2;pointer-events:none}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:13px 9px;text-align:right;white-space:nowrap}
+tbody tr+tr{border-top:1px solid #eaf0ec}
+th:first-child{text-align:left}
+thead{color:var(--muted);background:#f3f7f5;font-size:14px}
+tbody td:last-child{font-weight:700;color:var(--green)}
+.delta,.hint{border-radius:12px;padding:14px;background:var(--soft);margin:14px 0;color:#165b4b;font-size:14px}
+.row{border-top:1px solid var(--line);padding:12px 0}
+#loginForm{max-width:400px;margin:10vh auto;padding:28px}
+#loginForm button{margin-top:18px;width:100%}
+body:has(dialog[open]){overflow:hidden}
+dialog{border:none;border-radius:24px;width:min(540px,96vw);max-width:100%;max-height:92dvh;padding:0;color:var(--ink);box-shadow:0 18px 60px #05282230}
+dialog::backdrop{background:#0a2c2680;backdrop-filter:blur(3px)}
+#peopleForm{max-height:92dvh;display:flex;flex-direction:column}
+.dialog-head,.dialog-body,.dialog-foot{padding:18px 24px}
+.dialog-head{padding-bottom:6px}
+.dialog-head h2{font-size:23px;letter-spacing:-1px}
+.dialog-body{overflow:auto;overscroll-behavior:contain;padding-top:6px}
+.dialog-foot{border-top:1px solid var(--line);background:white;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.dialog-foot .controls{flex-wrap:nowrap}
+.dialog-foot button{min-height:48px;flex:1}
+.dialog-foot button.primary{flex:2}
+.tabbar{border-bottom:1px solid var(--line);gap:18px;margin-bottom:6px}
+.tabbar button{border:0;border-radius:0;padding:10px 2px;background:none;border-bottom:3px solid transparent;color:var(--muted)}
+.tabbar button[aria-pressed=true]{color:var(--green);border-color:var(--green)}
+.tabbar b{margin-left:5px}
+.roster-row{gap:6px;padding:13px 0;border-bottom:1px solid #eaf0ec}
+.person-info{flex:1;min-width:0;gap:12px;overflow-wrap:anywhere}
+.person-info small{display:block;font-size:13px}
+.avatar{border-radius:50%;width:40px;height:40px;display:grid;place-items:center;color:#136653;background:#dcf3e7;font-weight:700;flex-shrink:0}
+.roster-row:nth-child(3n+2) .avatar{color:#4d5791;background:#e9ecff}
+.roster-row:nth-child(3n) .avatar{color:#946123;background:#fff0d8}
+.roster-row button{min-height:40px;padding:8px 10px;font-size:14px}
+.danger,.error{color:var(--red)}
+.danger:hover{background:#fff2f1}
+.hint{display:flex;align-items:flex-start;gap:8px}
+.hint svg{margin-top:2px}
+.controls button svg,.plain svg{margin-right:5px}
+#bulk{background:#e4f4ec;border-color:transparent;color:var(--green)}
+.add-actions{display:grid;grid-template-columns:1fr 1fr;margin:16px 0 0;gap:8px}
+.dialog-body textarea{margin:7px 0;resize:vertical;min-height:118px}
+.error:not(:empty){font-size:14px;margin-bottom:10px}
+.empty{padding:28px 0;text-align:center;color:var(--muted)}
+.warning{color:#815412;background:#fff4dc}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;overflow-wrap:anywhere}
+.chips span{padding:6px 10px;border-radius:9px;background:#edf5f1}
+@media(max-width:620px){
+ main{padding:0 14px 40px}header{padding:14px 0}.brand{font-size:18px;gap:6px}.logo{width:32px;height:32px}
+ nav button{font-size:13px;padding:7px 9px}.heading{margin:16px 0 12px;gap:6px}h1{font-size:21px}
+ .monthpick input{max-width:132px;font-size:14px;padding:4px}.monthpick button{width:30px;padding:4px}
+ .hero-top{padding:20px 18px 16px}.hero-art{width:94px;right:10px;top:15px}
+ .stats{margin:0 16px;padding:14px 0 16px}.stats>div+div{padding-left:9px}.stats strong{font-size:clamp(13px,3.9vw,18px)}.stats small{font-size:12px}
+ .tools{gap:6px;margin:12px 0 16px}.tools button{font-size:13px;flex-direction:column;padding:12px 1px;gap:6px}
+ .card{padding:16px}.card h2{font-size:17px}.card>.bar{gap:6px}th,td{font-size:13px;padding:12px 5px}
+ .scroll th:first-child{position:sticky;left:0;background:white}.scroll thead th:first-child{background:#f3f7f5}
+ .dialog-head,.dialog-body,.dialog-foot{padding-left:17px;padding-right:17px}
+ .person-info{gap:9px}.avatar{width:35px;height:35px}.roster-row button{padding:8px}
+ .add-actions button{font-size:14px;padding:9px 3px}
+}
+@media(max-width:375px){.hero-art{display:none}.lock{font-size:0;gap:0}.heading{gap:2px}}
+</style><main><header><strong class="brand"><span class="logo"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 11h18q-1 8-9 8t-9-8M8 21h8M8 7Q6 5 8 3M13 7q-2-2 0-4M17 11l4-7"/></svg></span>점심 장부</strong><nav aria-label="화면 선택"><button id="team">팀원 조회</button><button id="admin">관리자</button></nav></header><div id="app"></div><p role="status" id="status"></p><footer>운영 장부 · 팀의 입금 및 식사 기록은 Firebase에 저장됩니다.</footer></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script><script>const firebaseApp = firebase.initializeApp({
       apiKey: "AIzaSyAW40r7bKqVyysdIH1zm6hYYvdGNFrT0r8",
       authDomain: "lunch-settlement.firebaseapp.com",
@@ -15,13 +135,12 @@
     });
     const db = firebase.database();
     
-const account="토스뱅크 1000-6704-2292 안태욱";
-const names=[],key='lunch-production',app=document.querySelector('#app');
+const names=[],app=document.querySelector('#app');
 const today=new Date().toLocaleDateString('sv-SE'), month=today.slice(0,7), won=n=>n.toLocaleString('ko-KR')+'원';
 let period=month;
 const DEFAULT_MEMBERS = ["신봉일", "이시정", "전영옥", "안태욱"];
 const roster=[];
-let records=[],who=Number(localStorage.getItem(key+'-member'))||0,view='admin',form='',edit=-1;
+let records=[];
 let state,source,revision,editingRevision,unlocked=false,pending=false;
 function importBook(raw){
  const members=[...(raw.members||DEFAULT_MEMBERS)], entries=[], adjustments={},checks={};
@@ -40,7 +159,8 @@ function importBook(raw){
  return {people:members.map(name=>({name,active:(raw.members||DEFAULT_MEMBERS).includes(name)})),entries,adjustments,checks}
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const options=()=>names.map((n,i)=>'<option value="'+i+'" '+(i===who?'selected':'')+'>'+esc(n)+'</option>').join('');
+const options=original=>names.map((n,i)=>roster[i].active||original===i?
+ '<option value="'+i+'">'+esc(n)+(roster[i].active?'':' (보관)')+'</option>':'').join('');
 const impact=(r,i)=>r.kind==='입금'?(r.person===i?r.value:0):-((r.meal[i]||0)+(r.coffee[i]||0));
 const amountFor=(i,test)=>records.filter(test).reduce((a,r)=>a+impact(r,i),0);
 const adjustments=i=>Object.entries(state.adjustments||{}).reduce((v,[k,a])=>v+(k<=period?(a[i]||0):0),0);
@@ -48,10 +168,15 @@ const balance=i=>adjustments(i)+amountFor(i,r=>r.date.slice(0,7)<=period);
 const opening=i=>adjustments(i)+amountFor(i,r=>r.date.slice(0,7)<period);
 const monthly=(i,kind)=>amountFor(i,r=>r.date.startsWith(period)&&r.kind===kind);
 const sum=fn=>names.reduce((a,n,i)=>a+fn(i),0);
-function notice(s){document.querySelector('#status').textContent=s}
+let noticeTimer;
+function notice(s){
+ clearTimeout(noticeTimer);
+ $('status').textContent=s;
+ if(s)noticeTimer=setTimeout(()=>{$('status').textContent=''},5000)
+}
 const ref=db.ref('lunchData');
 function legacyKey(raw){return JSON.stringify([raw?.members,raw?.months,raw?.monthlyBalance])}
-function load(raw){source=legacyKey(raw);state=raw?.operatingLedger||importBook(raw||{});revision=state.revision||0;records=state.entries||[];roster.splice(0,roster.length,...state.people);names.splice(0,names.length,...roster.map(p=>p.name));if(!names[who])who=0}
+function load(raw){source=legacyKey(raw);state=raw?.operatingLedger||importBook(raw||{});revision=state.revision||0;records=state.entries||[];roster.splice(0,roster.length,...state.people);names.splice(0,names.length,...roster.map(p=>p.name))}
 async function commit(patch){
  if(!unlocked||pending)return false;
  if(editingRevision!==revision){notice('다른 변경이 반영되었습니다. 화면을 다시 열어 주세요.');return false}
@@ -61,39 +186,186 @@ async function commit(patch){
  }catch(err){notice(err.message==='conflict'?'장부가 변경되었습니다. 화면을 다시 열어 확인하세요.':'저장하지 못했습니다. 연결과 쓰기 권한을 확인하세요.');return false}finally{pending=false}
 }
 async function save(next){const target=day.value.slice(0,7);if(await commit({entries:next})){period=target;render()}}
-function switchView(v){view=v;notice('');render()}
+function lockLedger(){unlocked=false;notice('');render()}
 function login(){app.innerHTML='<form class="card" id="loginForm"><h2>관리자 로그인</h2><label class="field">기존 관리자 비밀번호<input name="pass" required type="password" autocomplete="current-password"></label><button class="primary">로그인</button></form>';
  loginForm.onsubmit=e=>{e.preventDefault();if(loginForm.elements.pass.value!==("4081")){notice('비밀번호를 확인해 주세요.');return}unlocked=true;notice('');render()}}
 team.onclick=()=>location.href='lunchmenu.html';admin.onclick=()=>location.href='lunchmenu_admin.html';
-function render(){
- team.className=view==='team'?'active':'';admin.className=view==='admin'?'active':'';
- if(view==='admin'&&!unlocked){login();return}
- const personal=view==='team', recent=records.slice().reverse().filter(r=>r.kind==='입금'&&r.person===who&&r.date.slice(0,7)<=period).sort((a,b)=>b.date.localeCompare(a.date)).at(0);
- app.innerHTML='<div class="bar"><h1>'+(personal?'내 점심 장부':'팀 정산 관리')+'</h1>'+(personal?'<select id="member" aria-label="조회할 팀원">'+options()+'</select>':'')+'</div><label class="monthpick">조회 월 <input type="month" id="periodInput" value="'+period+'"></label>'+
- '<section class="hero"><p>'+(personal?'내 점심 잔액':'팀원 선입금 잔액 합계')+'</p><b>'+won(personal?balance(who):names.reduce((a,n,i)=>a+balance(i),0))+'</b> '+(personal&&balance(who)<20000?'<span class="badge">충전 권장</span>':'')+'</section><div class="stats">'+[['전월 이월',opening],['이달 입금',i=>monthly(i,'입금')],['이달 사용',i=>-monthly(i,'식사')]].map(([label,fn])=>'<div><small>'+label+'</small><strong>'+won(personal?fn(who):sum(fn))+'</strong></div>').join('')+'</div>'+
- (personal?'<section class="card"><div class="bar"><div><h2>관리자 입금 계좌</h2><p>'+esc(account)+'</p></div><button id="copy">계좌 복사</button></div><p class="muted">최근 반영된 입금 · '+(recent?recent.date+'　'+won(recent.value):'기록 없음')+'</p></section>':'<div class="actions"><button class="primary" id="mealBtn">오늘 식사 기록</button><button id="depositBtn">입금 기록</button><button id="rosterBtn">팀원 관리</button><button id="checkBtn">월말 검산</button><button id="lockBtn">잠금</button></div><div id="editor"></div>')+
- '<section class="card"><h2>'+(personal?'내 거래 내역':'팀 거래 내역')+'</h2>'+records.map((r,i)=>({r,i})).reverse().sort((a,b)=>b.r.date.localeCompare(a.r.date)).filter(({r})=>r.date.startsWith(period)&&(!personal||impact(r,who))).map(({r,i})=>{
- const dep=r.kind==='입금',value=personal?impact(r,who):dep?r.value:-names.reduce((a,n,j)=>a+(r.meal[j]||0)+(r.coffee[j]||0),0);
- return '<details><summary>'+r.date.slice(5)+'　'+(dep?(personal?'입금':esc(names[r.person])+' 입금'):esc(r.menu)+' · '+r.mode)+'　<strong class="money">'+(value>0?'+':'')+won(value)+'</strong></summary>'+(dep?'<p>'+esc(names[r.person])+' 선입금 반영</p>'+(personal?'':'<button data-deposit="'+i+'">입금 정정</button>'):names.map((n,j)=>(!personal||who===j)&&(r.meal[j]||r.coffee[j])?'<p>'+esc(n)+' · 식사 '+won(r.meal[j])+' + 커피 '+won(r.coffee[j])+'</p>':'').join('')+(personal?'':'<button data-edit="'+i+'">식사 기록 수정</button>'))+'</details>'}).join('')+'</section>';
- periodInput.onchange=e=>{if(e.target.value){period=e.target.value;notice('');render()}};
- if(!app.querySelector('details'))app.querySelector('.card:last-child').insertAdjacentHTML('beforeend','<p class="muted">이 달에는 거래가 없습니다.</p>');
- if(!personal)app.insertAdjacentHTML('beforeend','<section class="card"><h2>팀원별 월간 정산</h2><div class="scroll"><table><thead><tr><th>팀원</th><th>이월</th><th>입금</th><th>사용</th><th>잔액</th></tr></thead><tbody>'+names.map((n,i)=>'<tr><th>'+esc(n)+'</th>'+[opening(i),monthly(i,'입금'),-monthly(i,'식사'),balance(i)].map(v=>'<td>'+won(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></section>');
- if(personal){member.onchange=e=>{who=+e.target.value;try{localStorage.setItem(key+'-member',who)}catch{}render()};copy.onclick=async()=>{try{await navigator.clipboard.writeText(account.match(/[0-9][0-9-]{5,}/)?.[0]||account);notice('계좌 정보를 복사했습니다.')}catch{notice('위 계좌 정보를 선택해 복사해 주세요.')}}}
- else{rosterBtn.onclick=openRoster;checkBtn.onclick=openCheck;app.querySelectorAll("[data-deposit]").forEach(b=>b.onclick=()=>openForm("deposit",+b.dataset.deposit));lockBtn.onclick=()=>{unlocked=false;switchView('admin')};mealBtn.onclick=()=>openForm('meal');depositBtn.onclick=()=>openForm('deposit');app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openForm('meal',+b.dataset.edit))}
+const paths={
+ meal:'M3 3v6a4 4 0 0 0 8 0V3 M7 3v18 M20 21V3q-5 2-5 11h5',
+ deposit:'M3 7h18v13H3z M4 7V5L17 2v5 M21 11h-6v5h6 M17.5 13.5h.1',
+ people:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M16 4a3.5 3.5 0 0 1 0 7 M17 14q5 0 5 7',
+ check:'M5 2h14v20H5z M9 6h6 M9 11h.2 M15 11h.2 M9 15h.2 M15 15v3 M9 18h.2',
+ lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',
+ left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',
+ close:'M6 6l12 12 M6 18L18 6',add:'M12 5v14M5 12h14',
+ info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v5 M12 7v.5',
+ swap:'M3 8h17l-5-5 M21 16H4l5 5'
+};
+function icon(id,size=21){
+ return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[id]+'"/></svg>'
 }
+const bowl='<svg aria-hidden="true" viewBox="0 0 160 130" class="hero-art"><g fill="none" stroke="#b5f0ce" stroke-linecap="round" stroke-width="4"><path d="M48 47q-10-9 0-18 M66 39q-12-9 0-20 M104 65l31-49 M114 65l35-40"/></g><path fill="#fff4d9" d="M29 69q-1-14 15-13 5-14 21-9 11-14 24 0 18-3 19 11 18 1 17 11Z"/><path fill="#fac168" d="M64 66a16 16 0 0 1 32 0"/><path fill="#87d9b4" d="M57 105h43v10H57z"/><path fill="#d6f6e5" d="M19 66h118q-6 46-59 46T19 66"/><path stroke="#68caa1" fill="none" stroke-width="5" d="M21 78h113"/><path fill="#fbce72" d="M16 31l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM137 92l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>';
+const $=id=>document.getElementById(id);
+function render(){
+ admin.className='active';
+ if(!unlocked){login();return}
+ const current=[],archived=[];
+ roster.forEach((p,i)=>(p.active?current:archived).push(i));
+ const total=fn=>current.reduce((v,i)=>v+fn(i),0);
+ const stats=[['전월 이월',opening],['이달 입금',i=>monthly(i,'입금')],['이달 사용',i=>-monthly(i,'식사')]];
+ const tools=[['meal','식사 기록'],['deposit','입금 기록'],['roster','팀원 관리','people'],['check','월말 검산']];
+ const rows=list=>list.map(i=>'<tr><th scope="row">'+esc(names[i])+'</th>'+[...stats.map(([,fn])=>fn(i)),balance(i)].map(v=>'<td>'+won(v)+'</td>').join('')+'</tr>').join('');
+ const table=list=>'<div class="scroll"><table><thead><tr><th>팀원</th><th>이월</th><th>입금</th><th>사용</th><th>잔액</th></tr></thead><tbody>'+rows(list)+'</tbody></table></div>';
+ const transactions=records.map((r,i)=>({r,i})).reverse().filter(({r})=>r.date.startsWith(period)).sort((a,b)=>b.r.date.localeCompare(a.r.date)).map(({r,i})=>{
+  const dep=r.kind==='입금', value=sum(j=>impact(r,j));
+  const title=dep?esc(names[r.person])+(roster[r.person].active?'':' (보관)')+' 입금':esc(r.menu)+' · '+esc(r.mode);
+  const detail=dep?esc(names[r.person])+' 선입금 반영':names.map((n,j)=>impact(r,j)?esc(n)+(roster[j].active?'':' (보관)')+' · 식사 '+won(r.meal[j]||0)+' + 커피 '+won(r.coffee[j]||0):'').filter(Boolean).join('<br>');
+  return '<details><summary>'+esc(r.date.slice(5))+'　'+title+'　<strong class="money">'+(value>0?'+':'')+won(value)+'</strong></summary><p>'+detail+'</p><button data-record="'+i+'">'+(dep?'입금 정정':'식사 기록 수정')+'</button></details>'
+ }).join('');
+ app.innerHTML=`
+  <div class="heading"><div class="group"><h1>팀 정산 관리</h1><button class="lock" id="lockBtn" aria-label="관리자 잠금">${icon('lock',16)}잠금</button></div>
+   <div class="monthpick"><button aria-label="이전 달" id="prev">${icon('left',18)}</button><input type="month" aria-label="조회 월" id="periodInput" value="${period}"><button aria-label="다음 달" id="next">${icon('right',18)}</button></div></div>
+  <section class="hero">${bowl}<div class="hero-top"><p>활동 팀원 잔액 <em>${current.length}명</em></p><b>${won(total(balance))}</b></div>
+   <div class="stats">${stats.map(([label,fn])=>'<div><small>'+label+'</small><strong>'+won(total(fn))+'</strong></div>').join('')}</div></section>
+  <div class="tools">${tools.map(([id,title,path])=>'<button id="'+id+'Btn" class="'+(id==='meal'?'primary':'')+'">'+icon(path||id)+title+'</button>').join('')}</div>
+  <div id="editor"></div>
+  <section class="card"><div class="bar"><h2>팀원별 월간 정산</h2><small>${period.replace('-','년 ')}월</small></div>
+   ${current.length?table(current):'<p class="muted">팀원 관리에서 새 팀원을 추가하세요.</p>'}
+   ${archived.length?`<details id="archiveTable"><summary>보관 팀원 ${archived.length}명 · 잔액 ${won(sum(balance)-total(balance))}</summary>${table(archived)}<p>월말 검산에는 보관 잔액도 포함됩니다.</p></details>`:''}</section>
+  <section class="card"><h2>팀 거래 내역</h2>${transactions||'<p class="muted">이달에는 거래가 없습니다.</p>'}</section>`;
+ $('periodInput').onchange=e=>{if(/^\d{4}-\d{2}$/.test(e.target.value)){period=e.target.value;notice('');render()}};
+ function moveMonth(delta){
+  const [y,m]=period.split('-').map(Number);
+  period=new Date(Date.UTC(y,m-1+delta,1)).toISOString().slice(0,7);render()
+ }
+ $('prev').onclick=()=>moveMonth(-1);
+ $('next').onclick=()=>moveMonth(1);
+ $('rosterBtn').onclick=openRoster;
+ $('checkBtn').onclick=openCheck;
+ $('lockBtn').onclick=lockLedger;
+ for(const type of ['meal','deposit'])$(type+'Btn').onclick=()=>current.length?openForm(type):openRoster();
+ app.querySelectorAll('[data-record]').forEach(b=>b.onclick=()=>{
+  const i=Number(b.dataset.record);
+  openForm(records[i].kind==='입금'?'deposit':'meal',i)
+ });
+}
+// Transactions and monthly adjustments refer to array positions. Never splice or reuse a slot.
 function openRoster(){
+ if(pending)return;
  editingRevision=revision;
- editor.innerHTML='<form id="peopleForm" class="card"><h2>팀원 관리</h2>'+roster.map((person,i)=>'<div class="person"><label><input type="checkbox" id="active'+i+'" '+(person.active?'checked':'')+'> 활동 중</label><input aria-label="팀원 이름" id="name'+i+'" required maxlength="24"></div>').join('')+'<label class="field">새 팀원<input name="newName" maxlength="24" placeholder="추가할 이름"></label><p class="muted">활동을 종료해도 지난 거래와 잔액은 보존됩니다.</p><button class="primary">팀원 저장</button></form>';
- roster.forEach((person,i)=>document.getElementById('name'+i).value=person.name);
- peopleForm.onsubmit=e=>{e.preventDefault();
- const next=roster.map((_,i)=>({name:document.getElementById('name'+i).value.trim(),active:document.getElementById('active'+i).checked}));
- const added=peopleForm.elements.newName.value.trim();if(added)next.push({name:added,active:true});
- if(next.some(p=>!p.name)||new Set(next.map(p=>p.name)).size!==next.length){notice('팀원 이름을 비어 있거나 중복되지 않게 입력해 주세요.');return}
- commit({people:next})}
+ notice('');
+ const original=roster.map(p=>({...p})),balances=original.map((_,i)=>balance(i));
+ const active=original.filter(p=>p.active);
+ const modal=document.createElement('dialog');
+ modal.setAttribute('aria-labelledby','rosterTitle');
+ $('editor').replaceChildren(modal);
+ modal.innerHTML=`<form id="peopleForm">
+  <div class="dialog-head"><h2 id="rosterTitle"></h2><button type="button" class="plain" id="closeRoster" aria-label="닫기">${icon('close',23)}</button></div>
+  <div class="dialog-body" id="rosterBody"></div>
+  <div class="dialog-foot"><div class="error" role="alert" id="rosterError"></div><div class="controls" id="rosterButtons"></div></div>
+ </form>`;
+ const body=$('rosterBody'),buttons=$('rosterButtons'),form=$('peopleForm');
+ let archived=false;
+ function close(){
+  if(pending)return;
+  modal.close();render();$('rosterBtn').focus()
+ }
+ modal.oncancel=e=>{e.preventDefault();close()};
+ $('closeRoster').onclick=close;
+ const error=msg=>{$('rosterError').textContent=msg};
+ function page(title,html,label,submit,back=list){
+  $('rosterTitle').textContent=title;
+  error('');body.innerHTML=html;body.scrollTop=0;
+  buttons.innerHTML=label?'<button type="button" id="back">취소</button><button type="submit" class="primary">'+label+'</button>':'';
+  if(label)$('back').onclick=back;
+  buttons.parentElement.hidden=!label;
+  form.onsubmit=e=>{e.preventDefault();if(!pending)submit?.()};
+  if(modal.open)(body.querySelector('input,textarea,[aria-pressed=true]')||$('back'))?.focus({preventScroll:true})
+ }
+ async function persist(people){
+  form.querySelectorAll('button').forEach(b=>b.disabled=true);
+  if(!await commit({people})){
+   form.querySelectorAll('button').forEach(b=>b.disabled=false);
+   error($('status').textContent||'닫은 뒤 다시 열어 주세요.');
+  }else $('rosterBtn').focus()
+ }
+ const hint=(msg,warn=false)=>'<div class="hint '+(warn?'warning':'')+'">'+icon('info',17)+'<span>'+msg+'</span></div>';
+ function list(){
+  const rows=original.map((p,i)=>p.active===archived?'':`
+   <div class="roster-row">
+    <div class="person-info"><span class="avatar" aria-hidden="true">${esc(Array.from(p.name)[0])}</span>
+     <div><strong>${esc(p.name)}</strong><small>잔액 ${won(balances[i])}</small></div></div>
+    <button type="button" data-rename="${i}" aria-label="${esc(p.name)} 이름 수정">수정</button>
+    <button type="button" class="plain ${archived?'':'danger'}" data-toggle="${i}" aria-label="${esc(p.name)} ${archived?'복구':'삭제'}">${archived?'복구':'삭제'}</button>
+   </div>`).join('');
+  page('팀원 관리',`
+   <div class="tabbar"><button type="button" id="activeTab" aria-pressed="${!archived}">활동 중<b>${active.length}</b></button>
+    <button type="button" id="archiveTab" aria-pressed="${archived}">보관함<b>${original.length-active.length}</b></button></div>
+   <div class="controls add-actions"><button type="button" id="addPeople">${icon('add',18)}팀원 추가</button><button type="button" id="bulk">${icon('swap',18)}새 명단으로 시작</button></div>
+   ${hint(archived?'복구하면 기존 잔액과 함께 활동 명단에 다시 표시됩니다.':'삭제한 팀원은 보관함으로 이동하며, 지난 거래와 잔액은 그대로 남습니다.')}
+   <p class="muted">${period.replace('-','년 ')}월 기준</p>
+   <div>${rows||'<p class="empty">'+(archived?'보관한 팀원이 없습니다.':'활동 중인 팀원이 없습니다.')+'</p>'}</div>`);
+  $('activeTab').onclick=()=>{archived=false;list()};
+  $('archiveTab').onclick=()=>{archived=true;list()};
+  $('addPeople').onclick=()=>add(false);
+  $('bulk').onclick=()=>add(true);
+  body.querySelectorAll('[data-rename]').forEach(b=>b.onclick=()=>rename(+b.dataset.rename));
+  body.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggle(+b.dataset.toggle))
+ }
+ function rename(i){
+  const person=original[i];
+  page('이름 수정',`<label class="field">팀원 이름<input id="newName" required maxlength="24" value="${esc(person.name)}"></label>
+   ${hint('지난 거래에도 수정한 이름이 표시됩니다. 사람이 바뀌었다면 삭제 후 새 팀원으로 추가하세요.')}`,'이름 저장',()=>{
+    const name=$('newName').value.trim();
+    if(!name)return error('이름을 입력해 주세요.');
+    if(person.active&&original.some((p,j)=>j!==i&&p.active&&p.name===name))return error('활동 중인 팀원과 이름이 같습니다.');
+    if(name===person.name)return list();
+    persist(original.map((p,j)=>i===j?{...p,name}:p))
+   })
+ }
+ function toggle(i){
+  const person=original[i],remove=person.active;
+  const message=remove?'팀원 조회와 새 식사·입금 명단에서 제외됩니다. 보관함에서 복구할 수 있습니다.':'기존 기록과 잔액을 이어서 사용합니다.';
+  page(remove?'활동 명단에서 삭제할까요?':'팀원을 복구할까요?',`
+   <div class="row"><strong>${esc(person.name)}</strong><span>잔액 ${won(balances[i])}</span></div>
+   <p>${message}</p>${remove&&balances[i]?hint('잔액은 자동으로 정산되지 않습니다. 보관 후에도 월말 검산에 포함됩니다.',true):''}`,remove?'삭제 후 보관':'복구하기',()=>{
+    if(!remove&&active.some(p=>p.name===person.name))return error('활동 중인 동명이인이 있습니다. 보관함에서 이름을 수정한 뒤 복구하세요.');
+    persist(original.map((p,j)=>i===j?{...p,active:!remove}:p))
+   })
+ }
+ function add(replace,text=''){
+  const tips=replace?'활동 중인 '+active.length+'명을 모두 보관하고 새 명단을 0원부터 시작합니다. 기존 팀원과 이름이 같아도 잔액은 이어지지 않습니다.':'여러 명을 한 번에 추가할 수 있습니다. 기존 잔액을 이어 쓰려면 보관함에서 복구하세요.';
+  page(replace?'새 명단으로 시작':'팀원 추가',`
+   ${hint(tips)}<label class="field">새 팀원 이름<textarea id="newNames" rows="4" required placeholder="예) 김하늘, 이지우, 박도윤"></textarea></label>
+   <p class="muted">쉼표나 줄바꿈으로 구분하세요. 엑셀에서 복사해 붙여넣어도 됩니다.</p>`,'명단 확인',()=>{
+    const raw=$('newNames').value;
+    const names=raw.split(/[,，\n\r\t]+/).map(n=>n.trim()).filter(Boolean);
+    if(!names.length||names.some(n=>n.length>24))return error('이름을 한 명당 1~24자로 입력해 주세요.');
+    const used=new Set(replace?[]:active.map(p=>p.name));
+    for(const name of names){
+     if(used.has(name))return error('중복된 이름이 있습니다. '+name);
+     used.add(name)
+    }
+    const people=replace?original.map(p=>({...p,active:false})):original.slice();
+    people.push(...names.map(name=>({name,active:true})));
+    const oldBalance=balances.reduce((a,b,i)=>a+(original[i].active?b:0),0);
+    const chips=list=>'<div class="chips">'+list.map(n=>'<span>'+esc(n)+'</span>').join('')+'</div>';
+    page('변경 내용 확인',`
+     ${replace&&active.length?'<h3>보관할 팀원 '+active.length+'명</h3>'+chips(active.map(p=>p.name))+'<p>보관할 잔액 합계 '+won(oldBalance)+'</p>':''}
+     <h3>새로 추가할 팀원 ${names.length}명</h3>${chips(names)}
+     <p class="muted">새 팀원은 각자 0원으로 시작합니다.</p>
+     ${replace?hint('저장하면 모든 화면에 즉시 적용됩니다. 기존 거래와 잔액은 보관되며 자동 환불되지 않습니다.',true):''}
+     ${names.some(n=>original.some(p=>p.name===n))?hint('이전 명단과 이름이 같은 팀원도 별도로 등록됩니다.',true):''}`,
+     replace?'새 명단 적용':names.length+'명 추가',()=>persist(people),()=>add(replace,raw));
+    $('back').textContent='이전'
+   });
+  $('newNames').value=text
+ }
+ list();modal.showModal()
 }
 function openCheck(){
  editingRevision=revision;const previous=state.checks?.[period],total=sum(balance);
- editor.innerHTML='<form class="card" id="checkForm"><h2>'+period+' 월말 검산</h2><p class="muted">관리자 계좌와 e바구페이에 보관한 팀 자금만 입력하세요.</p><div class="grid"><label class="field">계좌 내 팀 자금 (원)<input name="bank" type="number" min="0" required></label><label class="field">e바구페이 팀 자금 (원)<input name="pay" type="number" min="0" required></label></div><p class="delta" id="difference"></p><button class="primary">검산 금액 저장</button></form>';
+ editor.innerHTML='<form class="card" id="checkForm"><h2>'+period+' 월말 검산</h2><p class="muted">관리자 계좌와 e바구페이에 보관한 팀 자금만 입력하세요. 검산에는 보관한 팀원의 잔액도 포함됩니다.</p><div class="grid"><label class="field">계좌 내 팀 자금 (원)<input name="bank" type="number" min="0" required></label><label class="field">e바구페이 팀 자금 (원)<input name="pay" type="number" min="0" required></label></div><p class="delta" id="difference"></p><button class="primary">검산 금액 저장</button></form>';
  const f=document.querySelector('#checkForm');f.elements.bank.value=previous?.bank??'';f.elements.pay.value=previous?.pay??0;
  const update=()=>{const diff=Number(f.elements.bank.value)+Number(f.elements.pay.value)-total;
  difference.textContent='장부 잔액 '+won(total)+(f.elements.bank.value===''?'':diff===0?' · 확인 금액 일치':' · 확인 금액이 '+won(Math.abs(diff))+(diff>0?' 많습니다':' 적습니다'))};
@@ -101,21 +373,21 @@ function openCheck(){
  editor.scrollIntoView({block:'start'})
 }
 function openForm(type,index=-1){
- editingRevision=revision;edit=index;notice('');const r=records[index], deposit=type==='deposit';
+ editingRevision=revision;notice('');const r=records[index], deposit=type==='deposit';
  editor.innerHTML='<form class="card" id="entry"><h2>'+(deposit?(r?'입금 정정':'입금 기록'):r?'식사 기록 수정':'오늘 식사 기록')+'</h2><div class="grid"><label class="field">날짜<input id="day" type="date" required value="'+(r?.date||today)+'"></label>'+
- (deposit?'<label class="field">입금자<select id="payer">'+options()+'</select></label><label class="field">입금액 (원)<input id="amount" type="number" min="1" step="1" required></label>':'<label class="field">식사 방식<select id="mode"><option>매장</option><option '+(r?.mode==='배달'?'selected':'')+'>배달</option></select></label><label class="field">메뉴<input id="menu" required placeholder="예: 비빔밥" value="'+esc(r?.menu||'')+'"></label>')+'</div><div id="parts"></div><div class="actions"><button class="primary">저장</button><button type="button" id="cancel">닫기</button></div></form>';
- cancel.onclick=()=>{editor.innerHTML='';edit=-1};
+ (deposit?'<label class="field">입금자<select id="payer">'+options(r?.person)+'</select></label><label class="field">입금액 (원)<input id="amount" type="number" min="1" step="1" required></label>':'<label class="field">식사 방식<select id="mode"><option>매장</option><option '+(r?.mode==='배달'?'selected':'')+'>배달</option></select></label><label class="field">메뉴<input id="menu" required placeholder="예: 비빔밥" value="'+esc(r?.menu||'')+'"></label>')+'</div><div id="parts"></div><div class="actions"><button class="primary">저장</button><button type="button" id="cancel">닫기</button></div></form>';
+ cancel.onclick=()=>{editor.innerHTML=''};
  if(!deposit){
  const available=i=>roster[i].active||!!(r?.meal[i]||r?.coffee[i]);
- const group=(id,title,values)=>'<section><h3>'+title+'</h3><div class="actions"><label><input type="checkbox" id="'+id+'All"> 전체 선택</label><input type="number" min="0" step="1" id="'+id+'Common" placeholder="공통 금액 (원)" aria-label="'+title+' 공통 금액"><button type="button" id="'+id+'Apply">선택한 사람에게 적용</button></div>'+names.map((n,i)=>'<div class="person"><label><input type="checkbox" id="'+id+'c'+i+'" '+(!available(i)?'disabled ':'')+(values[i]?'checked':'')+'> '+esc(n)+'</label><input type="number" min="0" step="1" id="'+id+i+'" aria-label="'+esc(n)+' '+title+'" placeholder="금액 (원)" value="'+(values[i]||'')+'"></div>').join('')+'</section>';
+ const group=(id,title,values)=>'<section><h3>'+title+'</h3><div class="actions"><label><input type="checkbox" id="'+id+'All"> 전체 선택</label><input type="number" min="0" step="1" id="'+id+'Common" placeholder="공통 금액 (원)" aria-label="'+title+' 공통 금액"><button type="button" id="'+id+'Apply">선택한 사람에게 적용</button></div>'+names.map((n,i)=>'<div class="person"'+(available(i)?'':' hidden')+'><label><input type="checkbox" id="'+id+'c'+i+'" '+(!available(i)?'disabled ':'')+(values[i]?'checked':'')+'> '+esc(n)+(roster[i].active?'':' (보관)')+'</label><input type="number" min="0" step="1" id="'+id+i+'" aria-label="'+esc(n)+' '+title+'" placeholder="금액 (원)" value="'+(values[i]||'')+'"></div>').join('')+'</section>';
  parts.innerHTML=group('m','식사 참여자',r?.meal||[])+'<hr><label><input type="checkbox" id="withCoffee"> 커피 추가</label><div id="coffeeBox">'+group('c','커피 마신 사람',r?.coffee||[])+'</div><div id="preview" class="card" aria-live="polite"></div>';
  const el=id=>document.getElementById(id);
  withCoffee.checked=!!r?.coffee.some(Boolean);
  function values(id){return names.map((n,i)=>el(id+'c'+i).checked&&(id==='m'||withCoffee.checked)?Number(el(id+i).value):0)}
  function refresh(){coffeeBox.hidden=!withCoffee.checked;for(const id of ['m','c']){el(id+'All').checked=names.every((_,i)=>!available(i)||el(id+'c'+i).checked);names.forEach((_,i)=>{el(id+i).disabled=!el(id+'c'+i).checked||(id==='c'&&!withCoffee.checked)})}
- const totals=values('m').map((v,i)=>v+values('c')[i]);preview.innerHTML='<h2>차감 미리보기</h2>'+names.map((n,i)=>'<div class="line"><span>'+esc(n)+'</span><span>'+won(totals[i])+'</span></div>').join('')+'<div class="row"><b>총 차감액</b><b>'+won(totals.reduce((a,b)=>a+b,0))+'</b></div>'}
+ const coffee=values('c'),totals=values('m').map((v,i)=>v+coffee[i]);preview.innerHTML='<h2>차감 미리보기</h2>'+names.map((n,i)=>available(i)?'<div class="line"><span>'+esc(n)+'</span><span>'+won(totals[i])+'</span></div>':'').join('')+'<div class="row"><b>총 차감액</b><b>'+won(totals.reduce((a,b)=>a+b,0))+'</b></div>'}
  for(const id of ['m','c']){el(id+'All').onchange=e=>{names.forEach((_,i)=>el(id+'c'+i).checked=available(i)&&e.target.checked);refresh()};el(id+'Apply').onclick=()=>{const input=el(id+'Common');if(!input.reportValidity()||!input.value)return;names.forEach((_,i)=>{if(el(id+'c'+i).checked)el(id+i).value=input.value});refresh()}}
- withCoffee.onchange=()=>{if(!withCoffee.checked){const amounts=names.map((_,i)=>el('cc'+i).checked?Number(el('c'+i).value):0),sum=amounts.reduce((a,b)=>a+b,0);if(sum&&!confirm('커피 '+amounts.filter(Boolean).length+'명분 '+won(sum)+'을 정산에서 뺄까요?'))withCoffee.checked=true;else names.forEach((_,i)=>{el('cc'+i).checked=false;el('c'+i).value=''})}refresh()};entry.oninput=refresh;refresh();
+ withCoffee.onchange=()=>{if(!withCoffee.checked){const amounts=names.map((_,i)=>el('cc'+i).checked?Number(el('c'+i).value):0),sum=amounts.reduce((a,b)=>a+b,0);if(sum&&!confirm('커피 '+amounts.filter(Boolean).length+'명분 '+won(sum)+'을 정산에서 뺄까요?'))withCoffee.checked=true;else names.forEach((_,i)=>{el('cc'+i).checked=false;el('c'+i).value=''})}refresh()};entry.oninput=e=>{if(!["mAll","cAll","withCoffee"].includes(e.target.id))refresh()};refresh();
  entry.onsubmit=e=>{e.preventDefault();const meal=values('m'),coffee=values('c');if(!menu.value.trim()||!meal.concat(coffee).some(Boolean)){notice('메뉴와 차감할 금액을 입력해 주세요.');return}const item={...r,kind:'식사',date:day.value,menu:menu.value.trim(),mode:mode.value,meal,coffee};const next=records.slice();next[index<0?next.length:index]=item;save(next)}
  }else{
  if(r){payer.value=r.person;amount.value=r.value;parts.innerHTML='<p class="delta">기존 기록 · '+r.date+'　'+esc(names[r.person])+'　'+won(r.value)+'</p>'}
@@ -126,7 +398,16 @@ function openForm(type,index=-1){
  editor.scrollIntoView({block:'start'})
 }
 app.textContent='공유 장부를 불러오는 중입니다.';
-ref.on('value',snap=>{const editing=!!document.querySelector('#editor form');load(snap.val());if(!editing&&!document.querySelector('#loginForm'))render()},()=>{app.textContent='장부를 불러올 수 없습니다. 연결과 읽기 권한을 확인하세요.'});
+ref.on('value',snap=>{
+ const editing=document.querySelector('#editor form');
+ load(snap.val());
+ if(document.querySelector('#loginForm'))return;
+ if(!editing){render();return}
+ if(pending)return;
+ if(editingRevision!==revision){
+  // Do not let controls from an older roster write to the new one.
+  if($('rosterError'))$('rosterError').textContent='다른 변경이 반영되었습니다. 닫은 뒤 다시 열어 주세요.';
+  else{render();notice('장부가 변경되어 편집을 중단했습니다. 다시 확인해 주세요.')}
+ }
+},()=>{app.textContent='장부를 불러올 수 없습니다. 연결과 읽기 권한을 확인하세요.'});
 </script></html>
-
-
