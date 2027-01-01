@@ -21,7 +21,7 @@
     
 const account="토스뱅크 1000-6704-2292 안태욱";
 const names=[],key='lunch-production',app=document.querySelector('#app');
-const today=new Date().toLocaleDateString('sv-SE'), month=today.slice(0,7), won=n=>n.toLocaleString('ko-KR')+'원';
+const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}), month=today.slice(0,7), won=n=>n.toLocaleString('ko-KR')+'원';
 let period=month;
 const DEFAULT_MEMBERS = ["신봉일", "이시정", "전영옥", "안태욱"];
 const roster=[];
@@ -45,12 +45,19 @@ function importBook(raw){
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const options=()=>names.map((n,i)=>'<option value="'+i+'" '+(i===who?'selected':'')+'>'+esc(n)+'</option>').join('');
-const impact=(r,i)=>r.kind==='입금'?(r.person===i?r.value:0):-((r.meal[i]||0)+(r.coffee[i]||0));
-const amountFor=(i,test)=>records.filter(test).reduce((a,r)=>a+impact(r,i),0);
-const adjustments=i=>Object.entries(state.adjustments||{}).reduce((v,[k,a])=>v+(k<=period?(a[i]||0):0),0);
+// Refunds are kept separate from meal entries and never count as food spending.
+const refunds=()=>state.refunds||[];
+function impact(r,i){
+ if(r.kind==='정산')return r.person===i&&!r.voided?-r.value:0;
+ if(r.kind==='입금')return r.person===i?r.value:0;
+ return -((r.meal[i]||0)+(r.coffee[i]||0))
+}
+const amountFor=(i,test)=>records.concat(refunds()).filter(test).reduce((a,r)=>a+impact(r,i),0);
+const adjustments=(i,through=period)=>Object.entries(state.adjustments||{}).reduce((v,[k,a])=>v+(k<=through?(a[i]||0):0),0);
 const balance=i=>adjustments(i)+amountFor(i,r=>r.date.slice(0,7)<=period);
 const opening=i=>adjustments(i)+amountFor(i,r=>r.date.slice(0,7)<period);
 const monthly=(i,kind)=>amountFor(i,r=>r.date.startsWith(period)&&r.kind===kind);
+const returned=i=>-monthly(i,'정산');
 const sum=fn=>names.reduce((a,n,i)=>a+fn(i),0);
 function notice(s){document.querySelector('#status').textContent=s}
 const ref=db.ref('lunchData');
@@ -102,11 +109,15 @@ function render(){
   if(!activeMembers.length){app.innerHTML='<h1>내 점심 장부</h1><p class="card">활동 중인 팀원이 없습니다.</p>';return}
   if(!activeMembers.includes(who))who=activeMembers[0]
  }
+ const payout=returned(who);
+ const settled=payout>0&&balance(who)===0;
  const personal=view==='team', recent=records.slice().reverse().filter(r=>r.kind==='입금'&&r.person===who&&r.date.slice(0,7)<=period).sort((a,b)=>b.date.localeCompare(a.date)).at(0);
  app.innerHTML='<div class="bar"><h1>'+(personal?'내 점심 장부':'팀 정산 관리')+'</h1></div>'+(personal?memberTabs(activeMembers):'')+'<label class="monthpick">조회 월 <input type="month" id="periodInput" value="'+period+'"></label>'+
- (personal?'<div role="tabpanel" id="memberPanel" aria-labelledby="member-'+who+'" tabindex="0">':'')+'<section class="hero"><p>'+(personal?esc(names[who]||'팀원')+'님의 점심 잔액':'팀원 선입금 잔액 합계')+'</p><b>'+won(personal?balance(who):names.reduce((a,n,i)=>a+balance(i),0))+'</b> '+(personal&&balance(who)<20000?'<span class="badge">충전 권장</span>':'')+'</section><div class="stats">'+[['전월 이월',opening],['이달 입금',i=>monthly(i,'입금')],['이달 사용',i=>-monthly(i,'식사')]].map(([label,fn])=>'<div><small>'+label+'</small><strong>'+won(personal?fn(who):sum(fn))+'</strong></div>').join('')+'</div>'+
+ (personal?'<div role="tabpanel" id="memberPanel" aria-labelledby="member-'+who+'" tabindex="0">':'')+'<section class="hero"><p>'+(personal?esc(names[who]||'팀원')+'님의 점심 잔액':'팀원 선입금 잔액 합계')+'</p><b>'+won(personal?balance(who):names.reduce((a,n,i)=>a+balance(i),0))+'</b> '+(settled?'<span class="badge">정산 완료</span>':personal&&balance(who)<20000?'<span class="badge">충전 권장</span>':'')+'</section><div class="stats">'+[['전월 이월',opening],['이달 입금',i=>monthly(i,'입금')],['이달 사용',i=>-monthly(i,'식사')]].map(([label,fn])=>'<div><small>'+label+'</small><strong>'+won(personal?fn(who):sum(fn))+'</strong></div>').join('')+'</div>'+
+ (payout?'<div class="delta line"><strong>이달 돌려받은 금액</strong><strong>'+won(payout)+'</strong></div>':'')+
  (personal?'<section class="card"><div class="bar"><div><h2>관리자 입금 계좌</h2><p>'+esc(account)+'</p></div><button id="copy">계좌 복사</button></div><p class="muted">최근 반영된 입금 · '+(recent?recent.date+'　'+won(recent.value):'기록 없음')+'</p></section>':'<div class="actions"><button class="primary" id="mealBtn">오늘 식사 기록</button><button id="depositBtn">입금 기록</button><button id="rosterBtn">팀원 관리</button><button id="checkBtn">월말 검산</button><button id="lockBtn">잠금</button></div><div id="editor"></div>')+
- '<section class="card"><h2>'+(personal?'내 거래 내역':'팀 거래 내역')+'</h2>'+records.map((r,i)=>({r,i})).reverse().sort((a,b)=>b.r.date.localeCompare(a.r.date)).filter(({r})=>r.date.startsWith(period)&&(!personal||impact(r,who))).map(({r,i})=>{
+ '<section class="card"><h2>'+(personal?'내 거래 내역':'팀 거래 내역')+'</h2>'+records.concat(refunds()).map((r,i)=>({r,i})).reverse().sort((a,b)=>b.r.date.localeCompare(a.r.date)).filter(({r})=>r.date.startsWith(period)&&(!personal||impact(r,who))).map(({r,i})=>{
+ if(r.kind==='정산')return '<details><summary>'+esc(r.date.slice(5))+'　잔액 반환　<strong class="money">−'+won(r.value)+'</strong></summary><p>정산 당시 잔액 '+won(r.before)+' → 반환 후 '+won(r.before-r.value)+'</p></details>';
  const dep=r.kind==='입금',value=personal?impact(r,who):dep?r.value:-names.reduce((a,n,j)=>a+(r.meal[j]||0)+(r.coffee[j]||0),0);
  return '<details><summary>'+r.date.slice(5)+'　'+(dep?(personal?'입금':esc(names[r.person])+' 입금'):esc(r.menu)+' · '+r.mode)+'　<strong class="money">'+(value>0?'+':'')+won(value)+'</strong></summary>'+(dep?'<p>'+esc(names[r.person])+' 선입금 반영</p>'+(personal?'':'<button data-deposit="'+i+'">입금 정정</button>'):names.map((n,j)=>(!personal||who===j)&&(r.meal[j]||r.coffee[j])?'<p>'+esc(n)+' · 식사 '+won(r.meal[j])+' + 커피 '+won(r.coffee[j])+'</p>':'').join('')+(personal?'':'<button data-edit="'+i+'">식사 기록 수정</button>'))+'</details>'}).join('')+'</section>'+(personal?'</div>':'');
  periodInput.onchange=e=>{if(e.target.value){period=e.target.value;notice('');render()}};
